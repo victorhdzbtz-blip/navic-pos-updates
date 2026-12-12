@@ -1,0 +1,37 @@
+name: Publicar NAVIC POS 0.93.0
+on:
+  workflow_dispatch:
+    inputs:
+      executable_url:
+        description: Enlace temporal del ejecutable 0.93.0
+        required: true
+        type: string
+      manifest_url:
+        description: Enlace temporal de navic-latest.json
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar y verificar archivos
+        env:
+          EXECUTABLE_URL: ${{ inputs.executable_url }}
+          MANIFEST_URL: ${{ inputs.manifest_url }}
+        run: |
+          set -euo pipefail
+          file="NAVIC-POS-Windows-0.93.0.exe"
+          expected="18885c8e08bdc2d24035cc2c67f3f8508749c4ba0bbcaa20e94f3580d37a427c"
+          curl --fail --silent --show-error --location --request POST "$EXECUTABLE_URL" --output "$file"
+          curl --fail --silent --show-error --location --request POST "$MANIFEST_URL" --output navic-latest.json
+          echo "$expected  $file" | sha256sum --check
+          jq -e --arg hash "$expected" '.version == "0.93.0" and .asset == "NAVIC-POS-Windows-0.93.0.exe" and .sha256 == $hash' navic-latest.json
+      - name: Adjuntar a borrador y publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release upload v0.93.0 NAVIC-POS-Windows-0.93.0.exe navic-latest.json
+          gh release edit v0.93.0 --draft=false --latest --notes "Versión de prueba de NAVIC POS para Windows. Actualiza el diseño de tickets y etiquetas, la configuración de impresoras y el checador de precios. Conserva los usuarios, la configuración y los datos locales de cada computadora."
