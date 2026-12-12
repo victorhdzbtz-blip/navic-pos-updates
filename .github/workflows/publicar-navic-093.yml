@@ -31,6 +31,7 @@ jobs:
       - name: Adjuntar a borrador y publicar
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: victorhdzbtz-blip/navic-pos-updates
         run: |
           set -euo pipefail
           gh release upload v0.93.0 NAVIC-POS-Windows-0.93.0.exe navic-latest.json
